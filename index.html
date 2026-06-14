@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitTracker Pro — 减脂与饮食热量分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC','Inter',sans-serif;background:#f7f8fa;color:#2c3e50;padding:16px;max-width:800px;margin:0 auto}
+.hidden{display:none!important}
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:12px 16px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.header h1{font-size:20px;font-weight:700;color:#2c3e50}
+.header h1 i{color:#4ecdc4;margin-right:6px}
+.header .subtitle{font-size:12px;color:#94a3b8;margin-top:2px}
+.header-actions{display:flex;gap:8px}
+.header-actions button{padding:6px 12px;border:none;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-share{background:#4ecdc4;color:#fff}
+.btn-share.active{background:#ff6b6b}
+.btn-save{background:#e8f5f4;color:#4ecdc4}
+/* Share mode banner */
+.share-banner{background:#fff3cd;color:#856404;padding:10px 16px;border-radius:8px;margin-bottom:12px;font-size:13px;display:none}
+
+/* Card */
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card-title{font-size:15px;font-weight:600;margin-bottom:12px;color:#2c3e50}
+.card-title i{margin-right:6px;color:#4ecdc4}
+
+/* Profile */
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.profile-item{background:#f8f9fa;border-radius:8px;padding:10px;text-align:center}
+.profile-item .label{font-size:11px;color:#94a3b8}
+.profile-item .value{font-size:16px;font-weight:700;color:#2c3e50;margin-top:2px}
+.profile-item .value.teal{color:#4ecdc4}
+.profile-item .value.coral{color:#ff6b6b}
+.calc-row{display:flex;justify-content:space-around;padding:8px;background:linear-gradient(135deg,#e8f5f4,#fff);border-radius:8px}
+.calc-item{text-align:center}
+.calc-item .label{font-size:11px;color:#94a3b8}
+.calc-item .value{font-size:20px;font-weight:700;color:#4ecdc4}
+.calc-item .unit{font-size:11px;color:#94a3b8}
+
+/* Date & Weight input */
+.date-weight-row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.date-weight-row input[type=date],.date-weight-row input[type=number]{padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;font-family:inherit;background:#f8f9fa}
+.date-weight-row input[type=date]{flex:1}
+.date-weight-row input[type=number]{width:100px}
+.date-weight-row label{font-size:13px;color:#64748b}
+
+/* Meal type buttons */
+.meal-types{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.meal-type-btn{padding:8px 16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-family:inherit;transition:all .2s}
+.meal-type-btn:hover{border-color:#4ecdc4}
+.meal-type-btn.selected{border-color:#4ecdc4;background:#e8f5f4;color:#4ecdc4;font-weight:600}
+
+/* Meal card */
+.meal-card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;position:relative}
+.meal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.meal-header .meal-type-label{font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px}
+.meal-header .meal-type-label.breakfast{background:#fef3c7;color:#d97706}
+.meal-header .meal-type-label.lunch{background:#dbeafe;color:#2563eb}
+.meal-header .meal-type-label.dinner{background:#e0e7ff;color:#4338ca}
+.meal-header .meal-type-label.snack{background:#fce7f3;color:#db2777}
+.meal-header .meal-time{font-size:12px;color:#94a3b8}
+.meal-header .del-meal{background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px}
+.meal-desc{width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;font-family:inherit;margin-bottom:8px;resize:vertical;min-height:40px}
+.meal-photo{margin-bottom:8px}
+.meal-photo input[type=file]{font-size:12px}
+.meal-photo img{max-width:100%;max-height:120px;border-radius:6px;margin-top:4px}
+
+/* Food item row */
+.food-item,.sauce-item{border:1px solid #e2e8f0;border-radius:6px;padding:8px;margin-bottom:6px;font-size:13px;position:relative}
+.food-item .del-food{position:absolute;top:4px;right:4px;background:none;border:none;color:#ef4444;cursor:pointer;font-size:14px}
+.food-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;align-items:center}
+.food-row input,.food-row select{padding:4px 8px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;font-family:inherit;background:#f8f9fa;flex:1;min-width:60px}
+.food-row input.name-input{flex:2;min-width:80px}
+.food-row input.wt-input{width:70px;flex:none}
+.food-row input.cal-input{width:70px;flex:none}
+.food-row select{flex:none}
+.food-detail{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.food-detail input{width:55px;padding:3px 6px;border:1px solid #e2e8f0;border-radius:4px;font-size:11px;font-family:inherit;background:#f8f9fa}
+.food-stat{font-size:11px;color:#64748b;margin-top:4px;padding:4px 6px;background:#f8f9fa;border-radius:4px}
+
+/* Buttons */
+.btn-add{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px dashed #4ecdc4;border-radius:6px;background:#fff;color:#4ecdc4;cursor:pointer;font-size:12px;font-family:inherit;transition:all .2s;margin-right:6px;margin-bottom:6px}
+.btn-add:hover{background:#e8f5f4}
+.btn-add.danger{border-color:#ff6b6b;color:#ff6b6b}
+.btn-add.danger:hover{background:#fee2e2}
+
+/* Meal chart */
+.meal-chart-container{height:160px;margin:8px 0;position:relative}
+.macro-bar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin-top:6px}
+.macro-bar .seg{transition:width .3s}
+.macro-bar .seg.protein{background:#4ecdc4}
+.macro-bar .seg.carbs{background:#ffd93d}
+.macro-bar .seg.fat{background:#ff6b6b}
+.macro-legend{display:flex;gap:12px;margin-top:4px;font-size:11px;color:#64748b;flex-wrap:wrap}
+.macro-legend span{display:flex;align-items:center;gap:3px}
+.macro-legend .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* Daily summary */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.summary-item{background:#f8f9fa;border-radius:8px;padding:10px;text-align:center}
+.summary-item .label{font-size:11px;color:#94a3b8}
+.summary-item .value{font-size:18px;font-weight:700;margin-top:2px}
+.summary-item .value.green{color:#4ecdc4}
+.summary-item .value.coral{color:#ff6b6b}
+.summary-item .value.orange{color:#f59e0b}
+.cal-progress{height:8px;background:#e2e8f0;border-radius:4px;margin:8px 0;overflow:hidden}
+.cal-progress .bar{height:100%;border-radius:4px;transition:width .3s;background:linear-gradient(90deg,#4ecdc4,#ffd93d,#ff6b6b)}
+.macro-targets{display:flex;gap:8px;margin-top:8px}
+.macro-target{flex:1;text-align:center;padding:6px;border-radius:6px;font-size:12px}
+.macro-target.protein{background:#e8f5f4}
+.macro-target.carbs{background:#fffbeb}
+.macro-target.fat{background:#fee2e2}
+.macro-target .val{font-weight:700;font-size:14px}
+
+/* Trend section */
+.trend-chart-container{height:200px;margin:8px 0;position:relative}
+
+/* Screenshot button */
+.btn-screenshot{display:block;width:100%;padding:12px;background:#4ecdc4;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px;transition:opacity .2s}
+.btn-screenshot:hover{opacity:.9}
+
+@media(max-width:480px){
+  .profile-grid{grid-template-columns:1fr 1fr}
+  .food-row{flex-direction:column}
+  .food-row input,.food-row select{width:100%}
+  .calc-item .value{font-size:17px}
+}
+</style>
+</head>
+<body>
+
+<!-- Share banner -->
+<div class="share-banner" id="shareBanner">📱 分享模式 — 趋势已隐藏，点击「生成截图」可保存分享图片</div>
+
+<!-- Header -->
+<div class="header" id="mainHeader">
+  <div>
+    <h1><i class="fas fa-heartbeat"></i>FitTracker Pro</h1>
+    <div class="subtitle">减脂与饮食热量分析</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-save" onclick="saveData()" title="保存数据到文件"><i class="fas fa-download"></i> 保存</button>
+    <button class="btn-share" id="shareBtn" onclick="toggleShareMode()"><i class="fas fa-share-alt"></i> 分享</button>
+  </div>
+</div>
+
+<!-- Main share content -->
+<div id="shareContent">
+
+<!-- Profile card -->
+<div class="card" id="profileCard">
+  <div class="card-title"><i class="fas fa-user"></i>基础目标</div>
+  <div class="profile-grid">
+    <div class="profile-item"><div class="label">年龄</div><div class="value" id="pAge">29 岁</div></div>
+    <div class="profile-item"><div class="label">身高</div><div class="value" id="pHeight">172 cm</div></div>
+    <div class="profile-item"><div class="label">当前体重</div><div class="value" id="pWeight">65 kg</div></div>
+    <div class="profile-item"><div class="label">目标体重</div><div class="value teal" id="pTarget">55 kg</div></div>
+    <div class="profile-item"><div class="label">活动水平</div><div class="value" id="pActivity" style="font-size:13px">久坐办公</div></div>
+    <div class="profile-item"><div class="label">每日运动</div><div class="value" id="pExercise" style="font-size:13px">15min HIIT</div></div>
+  </div>
+  <div class="calc-row">
+    <div class="calc-item"><div class="label">基础代谢 BMR</div><div class="value" id="bmrVal">-</div><div class="unit">kcal</div></div>
+    <div class="calc-item"><div class="label">每日消耗 TDEE</div><div class="value" id="tdeeVal">-</div><div class="unit">kcal</div></div>
+    <div class="calc-item"><div class="label">减脂目标热量</div><div class="value" id="targetVal" style="color:#ff6b6b">-</div><div class="unit">kcal</div></div>
+  </div>
+</div>
+
+<!-- Daily record -->
+<div class="card" id="dailyCard">
+  <div class="card-title"><i class="fas fa-utensils"></i>每日记录</div>
+  <div class="date-weight-row">
+    <input type="date" id="recordDate">
+    <label>体重</label>
+    <input type="number" id="weightInput" step="0.1" min="30" max="150" placeholder="kg">
+    <label>kg</label>
+  </div>
+  <div class="meal-types">
+    <button class="meal-type-btn" onclick="addMeal('breakfast')"><i class="fas fa-sun"></i> 早餐</button>
+    <button class="meal-type-btn" onclick="addMeal('lunch')"><i class="fas fa-cloud-sun"></i> 午餐</button>
+    <button class="meal-type-btn" onclick="addMeal('dinner')"><i class="fas fa-moon"></i> 晚餐</button>
+    <button class="meal-type-btn" onclick="addMeal('snack')"><i class="fas fa-cookie"></i> 加餐</button>
+  </div>
+  <div id="mealsContainer"></div>
+</div>
+
+<!-- Daily summary -->
+<div class="card" id="summaryCard">
+  <div class="card-title"><i class="fas fa-chart-pie"></i>今日汇总</div>
+  <div class="summary-grid">
+    <div class="summary-item"><div class="label">总摄入</div><div class="value" id="totalCal">0</div></div>
+    <div class="summary-item"><div class="label">目标</div><div class="value teal" id="targetCalDisplay">1402</div></div>
+    <div class="summary-item"><div class="label">剩余额度</div><div class="value" id="remainingCal" style="color:#4ecdc4">1402</div></div>
+    <div class="summary-item"><div class="label">热量缺口</div><div class="value" id="deficitCal" style="color:#f59e0b">0</div></div>
+  </div>
+  <div class="cal-progress"><div class="bar" id="calProgressBar" style="width:0%"></div></div>
+  <div class="macro-targets">
+    <div class="macro-target protein"><div class="label">蛋白质</div><div class="val" id="totalProtein">0</div><div style="font-size:10px;color:#94a3b8">/ 105g</div></div>
+    <div class="macro-target carbs"><div class="label">碳水</div><div class="val" id="totalCarbs">0</div><div style="font-size:10px;color:#94a3b8">/ 140g</div></div>
+    <div class="macro-target fat"><div class="label">脂肪</div><div class="val" id="totalFat">0</div><div style="font-size:10px;color:#94a3b8">/ 47g</div></div>
+  </div>
+  <div class="macro-legend" style="margin-top:6px;justify-content:center">
+    <span><span class="dot" style="background:#4ecdc4"></span>蛋白质 <b id="proteinPct">0%</b></span>
+    <span><span class="dot" style="background:#ffd93d"></span>碳水 <b id="carbsPct">0%</b></span>
+    <span><span class="dot" style="background:#ff6b6b"></span>脂肪 <b id="fatPct">0%</b></span>
+  </div>
+</div>
+
+<!-- Trend section -->
+<div class="card" id="trendCard">
+  <div class="card-title"><i class="fas fa-chart-line"></i>趋势</div>
+  <div style="margin-bottom:16px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">体重趋势</div>
+    <div class="trend-chart-container"><canvas id="weightChart"></canvas></div>
+  </div>
+  <div style="margin-bottom:16px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">每日摄入热量</div>
+    <div class="trend-chart-container"><canvas id="calorieChart"></canvas></div>
+  </div>
+  <div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">累计热量缺口</div>
+    <div class="trend-chart-container"><canvas id="deficitChart"></canvas></div>
+  </div>
+</div>
+
+</div><!-- end shareContent -->
+
+<button class="btn-screenshot hidden" id="screenshotBtn" onclick="generateScreenshot()"><i class="fas fa-camera"></i> 生成截图</button>
+
+<script>
+// ===== State =====
+let profile = null;
+let meals = [];
+let currentDate = new Date().toISOString().slice(0,10);
+let weightCharts = {};
+let chartInstances = {};
+
+// ===== Constants =====
+const PROTEIN_TARGET = 105; // 1.6g/kg * 65kg
+const CARBS_TARGET = 140;
+const FAT_TARGET = 47;
+const MEAL_LABELS = {breakfast:'早餐',lunch:'午餐',dinner:'晚餐',snack:'加餐'};
+const MEAL_CLASSES = {breakfast:'breakfast',lunch:'lunch',dinner:'dinner',snack:'snack'};
+const ROLE_OPTIONS = ['主食','蛋白质','蔬菜','水果','零食','饮品','其他'];
+const CONFIDENCE_OPTIONS = ['高','中','低'];
+const CONFIDENCE_MAP = {'高':'high','中':'medium','低':'low'};
+const CONFIDENCE_REV = {high:'高',medium:'中',low:'低'};
+
+// ===== Init =====
+document.getElementById('recordDate').value = currentDate;
+document.getElementById('recordDate').addEventListener('change', function(){ currentDate = this.value; renderDay(); });
+document.getElementById('weightInput').addEventListener('input', renderDay);
+
+async function loadProfile() {
+  try {
+    const r = await fetch('data/profile.json');
+    profile = await r.json();
+    if(!profile.bmr) computeAndSaveProfile();
+  } catch(e) {
+    profile = {age:29,gender:'male',height_cm:172,current_weight_kg:65,target_weight_kg:55,activity_level:'sedentary',daily_exercise:'15min HIIT',bmr:null,tdee:null,target_calories:null};
+    computeAndSaveProfile();
+  }
+  renderProfile();
+}
+async function loadMeals() {
+  try {
+    const r = await fetch('data/meals.json');
+    meals = await r.json();
+  } catch(e) { meals = []; }
+  // Also try localStorage
+  const ls = localStorage.getItem('fit-tracker-meals');
+  if(ls) {
+    const parsed = JSON.parse(ls);
+    if(parsed.length > meals.length) meals = parsed;
+  }
+  renderDay();
+  renderTrends();
+}
+
+function computeAndSaveProfile() {
+  const w = profile.current_weight_kg || 65;
+  const h = profile.height_cm || 172;
+  const a = profile.age || 29;
+  profile.bmr = Math.round(10*w + 6.25*h - 5*a + 5);
+  profile.tdee = Math.round(profile.bmr * 1.2);
+  profile.target_calories = Math.round(profile.tdee - 500);
+  // Try to save back
+  saveProfileToFile();
+}
+
+function saveProfileToFile() {
+  const blob = new Blob([JSON.stringify(profile,null,2)], {type:'application/json'});
+  // Can't write directly - just save for download
+  // The user can manually download
+}
+
+// ===== Render Profile =====
+function renderProfile() {
+  if(!profile) return;
+  document.getElementById('pAge').textContent = profile.age + ' 岁';
+  document.getElementById('pHeight').textContent = profile.height_cm + ' cm';
+  document.getElementById('pWeight').textContent = profile.current_weight_kg + ' kg';
+  document.getElementById('pTarget').textContent = profile.target_weight_kg + ' kg';
+  document.getElementById('pActivity').textContent = '久坐办公';
+  document.getElementById('pExercise').textContent = profile.daily_exercise || '15min HIIT';
+  document.getElementById('bmrVal').textContent = profile.bmr || '-';
+  document.getElementById('tdeeVal').textContent = profile.tdee || '-';
+  document.getElementById('targetVal').textContent = profile.target_calories || '-';
+  document.getElementById('targetCalDisplay').textContent = profile.target_calories || 1402;
+}
+
+// ===== Day Management =====
+function getOrCreateDay(date) {
+  let day = meals.find(d => d.date === date);
+  if(!day) {
+    day = {date,weight_kg:null,meals:[],total_calories:0,total_protein:0,total_carbs:0,total_fat:0};
+    meals.push(day);
+  }
+  return day;
+}
+
+function addMeal(type) {
+  const day = getOrCreateDay(currentDate);
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  day.meals.push({type,time:timeStr,description:'',photo_path:'',foods:[],oils_sauces:[]});
+  renderDay();
+  saveToLocal();
+}
+
+function delMeal(idx) {
+  const day = getOrCreateDay(currentDate);
+  day.meals.splice(idx,1);
+  renderDay();
+  saveToLocal();
+}
+
+function addFood(mealIdx) {
+  const day = getOrCreateDay(currentDate);
+  day.meals[mealIdx].foods.push({
+    name:'',estimated_weight_g:100,calories_per_100g:100,calories_low:60,calories_mid:100,calories_high:140,
+    protein_g:3,carbs_g:20,fat_g:1,role:'主食',confidence:'medium',reasoning:''
+  });
+  renderDay();
+}
+
+function addSauce(mealIdx) {
+  const day = getOrCreateDay(currentDate);
+  day.meals[mealIdx].oils_sauces.push({
+    name:'',estimated_volume_ml:10,calories:90,protein_g:0,carbs_g:0,fat_g:10,confidence:'medium',reasoning:''
+  });
+  renderDay();
+}
+
+function delFood(mealIdx, foodIdx, isSauce) {
+  const day = getOrCreateDay(currentDate);
+  if(isSauce) day.meals[mealIdx].oils_sauces.splice(foodIdx,1);
+  else day.meals[mealIdx].foods.splice(foodIdx,1);
+  renderDay();
+}
+
+// ===== Render Day =====
+function renderDay() {
+  const container = document.getElementById('mealsContainer');
+  const day = getOrCreateDay(currentDate);
+  const weightInput = document.getElementById('weightInput');
+  if(day.weight_kg && !weightInput.value) weightInput.value = day.weight_kg;
+  
+  if(day.meals.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-size:14px"><i class="fas fa-plus-circle" style="font-size:24px;display:block;margin-bottom:8px;color:#4ecdc4"></i>点击上方按钮添加餐次</div>';
+    updateSummary(day);
+    return;
+  }
+
+  let html = '';
+  day.meals.forEach((meal, mi) => {
+    const typeLabel = MEAL_LABELS[meal.type] || meal.type;
+    const typeClass = MEAL_CLASSES[meal.type] || '';
+    html += `<div class="meal-card" data-meal="${mi}">
+      <div class="meal-header">
+        <span class="meal-type-label ${typeClass}">${typeLabel}</span>
+        <input type="time" class="meal-time" value="${meal.time||'08:00'}" onchange="updateMealField(${mi},'time',this.value)">
+        <button class="del-meal" onclick="delMeal(${mi})"><i class="fas fa-times"></i></button>
+      </div>
+      <textarea class="meal-desc" placeholder="描述吃了什么..." oninput="updateMealField(${mi},'description',this.value)">${meal.description||''}</textarea>
+      <div class="meal-photo">
+        <input type="file" accept="image/*" onchange="handlePhoto(${mi},this)">
+        ${meal.photo_path && meal.photo_path.startsWith('data:') ? `<img src="${meal.photo_path}">` : ''}
+      </div>`;
+
+    // Foods
+    meal.foods.forEach((f, fi) => {
+      html += renderFoodRow(mi, fi, f, false);
+    });
+    // Sauces
+    meal.oils_sauces.forEach((s, si) => {
+      html += renderFoodRow(mi, si, s, true);
+    });
+
+    html += `<div style="margin-top:6px">
+      <button class="btn-add" onclick="addFood(${mi})"><i class="fas fa-plus"></i> 添加食物</button>
+      <button class="btn-add danger" onclick="addSauce(${mi})"><i class="fas fa-plus"></i> 添加油/酱</button>
+    </div>`;
+
+    // Meal pie chart container
+    html += `<div class="meal-chart-container"><canvas id="mealChart_${mi}"></canvas></div>`;
+
+    // Macro bar
+    const mealCals = calcMealCalories(meal);
+    const mp = calcMealMacros(meal);
+    const totalMacroCals = mp.protein*4 + mp.carbs*4 + mp.fat*9 || 1;
+    html += `<div class="macro-bar">
+      <div class="seg protein" style="width:${mp.protein*4/totalMacroCals*100}%"></div>
+      <div class="seg carbs" style="width:${mp.carbs*4/totalMacroCals*100}%"></div>
+      <div class="seg fat" style="width:${mp.fat*9/totalMacroCals*100}%"></div>
+    </div>
+    <div class="macro-legend">
+      <span><span class="dot" style="background:#4ecdc4"></span>蛋白质 ${mp.protein}g</span>
+      <span><span class="dot" style="background:#ffd93d"></span>碳水 ${mp.carbs}g</span>
+      <span><span class="dot" style="background:#ff6b6b"></span>脂肪 ${mp.fat}g</span>
+      <span>🔥 ${mealCals} kcal</span>
+    </div>`;
+
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+  updateSummary(day);
+  renderMealCharts(day);
+}
+
+function renderFoodRow(mi, fi, item, isSauce) {
+  const prefix = isSauce ? 'sauce' : 'food';
+  const name = item.name || '';
+  const wt = isSauce ? (item.estimated_volume_ml||10) : (item.estimated_weight_g||100);
+  const cal100 = item.calories_per_100g || 0;
+  const factor = wt / 100;
+  const cLow = Math.round(item.calories_low || cal100*factor*0.8);
+  const cMid = Math.round(item.calories_mid || cal100*factor);
+  const cHigh = Math.round(item.calories_high || cal100*factor*1.2);
+  const prot = item.protein_g || 0;
+  const carb = item.carbs_g || 0;
+  const fat = item.fat_g || 0;
+  const role = item.role || '主食';
+  const conf = CONFIDENCE_REV[item.confidence] || (item.confidence==='high'?'高':item.confidence==='medium'?'中':'低');
+  const reason = item.reasoning || '';
+
+  let html = `<div class="${isSauce?'sauce-item':'food-item'}">
+    <button class="del-food" onclick="delFood(${mi},${fi},${isSauce})"><i class="fas fa-times"></i></button>
+    <div style="font-size:11px;color:#94a3b8;margin-bottom:3px">${isSauce?'🧈 烹饪油/酱料':'🍽️ 食物'}</div>
+    <div class="food-row">
+      <input class="name-input" placeholder="名称" value="${name}" oninput="updateFoodField(${mi},${fi},${isSauce},'name',this.value)">
+      <input class="wt-input" type="number" min="0" step="1" value="${wt}" placeholder="${isSauce?'ml':'g'}" oninput="updateFoodField(${mi},${fi},${isSauce},'${isSauce?'estimated_volume_ml':'estimated_weight_g'}',parseFloat(this.value)||0);updateCalRange(${mi},${fi},${isSauce})">
+      <span style="font-size:11px;color:#94a3b8">${isSauce?'ml':'g'}</span>
+      <input class="cal-input" type="number" min="0" step="1" value="${cal100}" placeholder="kcal/100g" oninput="updateFoodField(${mi},${fi},${isSauce},'calories_per_100g',parseFloat(this.value)||0);updateCalRange(${mi},${fi},${isSauce})">
+      <span style="font-size:11px;color:#94a3b8">/100g</span>
+    </div>
+    <div class="food-detail">
+      <span style="font-size:11px;color:#64748b">热量:</span>
+      <input type="number" min="0" step="1" value="${cLow}" placeholder="低" oninput="updateFoodField(${mi},${fi},${isSauce},'calories_low',parseFloat(this.value)||0)" style="width:45px">
+      <span style="font-size:11px;color:#94a3b8">~</span>
+      <input type="number" min="0" step="1" value="${cMid}" placeholder="中" oninput="updateFoodField(${mi},${fi},${isSauce},'calories_mid',parseFloat(this.value)||0)" style="width:45px">
+      <span style="font-size:11px;color:#94a3b8">~</span>
+      <input type="number" min="0" step="1" value="${cHigh}" placeholder="高" oninput="updateFoodField(${mi},${fi},${isSauce},'calories_high',parseFloat(this.value)||0)" style="width:45px">
+      <span style="font-size:11px;color:#94a3b8">kcal</span>
+    </div>
+    <div class="food-detail">
+      <span style="font-size:11px;color:#64748b">营养:</span>
+      <input type="number" min="0" step="0.1" value="${prot}" placeholder="蛋白质" oninput="updateFoodField(${mi},${fi},${isSauce},'protein_g',parseFloat(this.value)||0);renderDay()" style="width:50px" title="蛋白质(g)">
+      <span style="font-size:11px;color:#94a3b8">P</span>
+      <input type="number" min="0" step="0.1" value="${carb}" placeholder="碳水" oninput="updateFoodField(${mi},${fi},${isSauce},'carbs_g',parseFloat(this.value)||0);renderDay()" style="width:50px" title="碳水(g)">
+      <span style="font-size:11px;color:#94a3b8">C</span>
+      <input type="number" min="0" step="0.1" value="${fat}" placeholder="脂肪" oninput="updateFoodField(${mi},${fi},${isSauce},'fat_g',parseFloat(this.value)||0);renderDay()" style="width:50px" title="脂肪(g)">
+      <span style="font-size:11px;color:#94a3b8">F</span>
+    </div>
+    <div class="food-detail">
+      <select onchange="updateFoodField(${mi},${fi},${isSauce},'role',this.value)" style="font-size:11px;padding:2px 4px;border:1px solid #e2e8f0;border-radius:4px">${ROLE_OPTIONS.map(r => `<option ${r===role?'selected':''}>${r}</option>`).join('')}</select>
+      <select onchange="updateFoodField(${mi},${fi},${isSauce},'confidence',CONFIDENCE_MAP[this.value])" style="font-size:11px;padding:2px 4px;border:1px solid #e2e8f0;border-radius:4px">${CONFIDENCE_OPTIONS.map(c => `<option ${c===conf?'selected':''}>${c}</option>`).join('')}</select>
+      <input placeholder="估算依据" value="${reason}" oninput="updateFoodField(${mi},${fi},${isSauce},'reasoning',this.value)" style="flex:1;min-width:80px;font-size:11px;padding:2px 4px;border:1px solid #e2e8f0;border-radius:4px">
+    </div>
+    <div class="food-stat">区间 ${cLow}-${cHigh} kcal · 中位 ${cMid} kcal · ${{high:'高',medium:'中',low:'低'}[item.confidence]||conf}可信</div>`;
+  if(isSauce) html += `<div class="food-stat" style="color:#f59e0b">⚠️ 烹饪油/酱料 · ${wt}ml</div>`;
+  html += '</div>';
+  return html;
+}
+
+function updateCalRange(mi, fi, isSauce) {
+  const day = getOrCreateDay(currentDate);
+  const items = isSauce ? day.meals[mi].oils_sauces : day.meals[mi].foods;
+  const item = items[fi];
+  const wt = isSauce ? (item.estimated_volume_ml||10) : (item.estimated_weight_g||100);
+  const cal100 = item.calories_per_100g || 0;
+  const factor = wt / 100;
+  item.calories_low = Math.round(cal100 * factor * 0.8);
+  item.calories_mid = Math.round(cal100 * factor);
+  item.calories_high = Math.round(cal100 * factor * 1.2);
+  saveToLocal();
+  renderDay();
+}
+
+function updateMealField(mi, field, val) {
+  const day = getOrCreateDay(currentDate);
+  day.meals[mi][field] = val;
+  saveToLocal();
+}
+
+function updateFoodField(mi, fi, isSauce, field, val) {
+  const day = getOrCreateDay(currentDate);
+  const items = isSauce ? day.meals[mi].oils_sauces : day.meals[mi].foods;
+  items[fi][field] = val;
+  saveToLocal();
+}
+
+function handlePhoto(mi, input) {
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const day = getOrCreateDay(currentDate);
+    day.meals[mi].photo_path = e.target.result;
+    renderDay();
+    saveToLocal();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== Calculations =====
+function calcMealCalories(meal) {
+  let total = 0;
+  meal.foods.forEach(f => total += f.calories_mid || 0);
+  meal.oils_sauces.forEach(s => total += s.calories || 0);
+  return total;
+}
+
+function calcMealMacros(meal) {
+  let p=0,c=0,f=0;
+  meal.foods.forEach(x => {p+=x.protein_g||0;c+=x.carbs_g||0;f+=x.fat_g||0});
+  meal.oils_sauces.forEach(x => {p+=x.protein_g||0;c+=x.carbs_g||0;f+=x.fat_g||0});
+  return {protein:Math.round(p*10)/10,carbs:Math.round(c*10)/10,fat:Math.round(f*10)/10};
+}
+
+function calcDayTotals(day) {
+  let cal=0,p=0,c=0,f=0;
+  day.meals.forEach(m => {
+    cal += calcMealCalories(m);
+    const mp = calcMealMacros(m);
+    p+=mp.protein;c+=mp.carbs;f+=mp.fat;
+  });
+  day.total_calories = Math.round(cal);
+  day.total_protein = Math.round(p*10)/10;
+  day.total_carbs = Math.round(c*10)/10;
+  day.total_fat = Math.round(f*10)/10;
+  return day;
+}
+
+// ===== Summary =====
+function updateSummary(day) {
+  calcDayTotals(day);
+  const target = profile ? profile.target_calories : 1402;
+  const total = day.total_calories || 0;
+  const remaining = target - total;
+  const deficit = Math.max(0, remaining);
+
+  document.getElementById('totalCal').textContent = total;
+  document.getElementById('targetCalDisplay').textContent = target;
+  document.getElementById('remainingCal').textContent = remaining > 0 ? `+${remaining}` : remaining;
+  document.getElementById('remainingCal').style.color = remaining >= 0 ? '#4ecdc4' : '#ff6b6b';
+  document.getElementById('deficitCal').textContent = deficit > 0 ? `-${deficit}` : '0';
+
+  const pct = Math.min(100, total/target*100);
+  document.getElementById('calProgressBar').style.width = pct + '%';
+
+  document.getElementById('totalProtein').textContent = Math.round(day.total_protein || 0);
+  document.getElementById('totalCarbs').textContent = Math.round(day.total_carbs || 0);
+  document.getElementById('totalFat').textContent = Math.round(day.total_fat || 0);
+
+  // Macro percentages
+  const pCals = (day.total_protein||0)*4;
+  const cCals = (day.total_carbs||0)*4;
+  const fCals = (day.total_fat||0)*9;
+  const totalMacro = pCals+cCals+fCals || 1;
+  document.getElementById('proteinPct').textContent = Math.round(pCals/totalMacro*100) + '%';
+  document.getElementById('carbsPct').textContent = Math.round(cCals/totalMacro*100) + '%';
+  document.getElementById('fatPct').textContent = Math.round(fCals/totalMacro*100) + '%';
+}
+
+// ===== Meal Charts =====
+function renderMealCharts(day) {
+  day.meals.forEach((meal, mi) => {
+    const canvas = document.getElementById('mealChart_'+mi);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if(chartInstances['meal_'+mi]) { chartInstances['meal_'+mi].destroy(); }
+
+    const labels = [];
+    const data = [];
+    const colors = ['#4ecdc4','#ff6b6b','#ffd93d','#6c5ce7','#fdcb6e','#00b894','#e17055','#0984e3','#a29bfe','#fab1a0'];
+    meal.foods.forEach((f,i) => { if(f.name) {labels.push(f.name); data.push(f.calories_mid||0);} });
+    meal.oils_sauces.forEach((s,i) => { if(s.name) {labels.push('🧈'+s.name); data.push(s.calories||0);} });
+
+    if(data.length === 0) { labels.push('暂无数据'); data.push(1); }
+
+    chartInstances['meal_'+mi] = new Chart(ctx, {
+      type: 'doughnut',
+      data: {labels, datasets:[{data, backgroundColor: colors.slice(0,data.length), borderWidth:0}]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: {position:'right', labels:{boxWidth:10, padding:8, font:{size:10}}},
+          tooltip: {callbacks: {label: ctx => ctx.label + ': ' + ctx.parsed + ' kcal'}}
+        },
+        cutout: '60%'
+      }
+    });
+  });
+}
+
+// ===== Trend Charts =====
+function renderTrends() {
+  if(meals.length === 0) return;
+  const sorted = [...meals].filter(d => d.total_calories > 0 || d.weight_kg).sort((a,b) => a.date.localeCompare(b.date));
+  if(sorted.length === 0) return;
+
+  const dates = sorted.map(d => d.date.slice(5));
+  const weights = sorted.map(d => d.weight_kg || null);
+  const cals = sorted.map(d => d.total_calories || 0);
+  const target = profile ? profile.target_calories : 1402;
+
+  // Weight chart
+  renderChart('weightChart', 'line', dates, [
+    {label:'体重(kg)', data:weights, borderColor:'#4ecdc4', backgroundColor:'rgba(78,205,196,0.1)', fill:true, tension:0.3, spanGaps:true, pointRadius:4},
+    {label:'目标体重', data:Array(dates.length).fill(55), borderColor:'#ff6b6b', borderDash:[5,5], pointRadius:0, tension:0}
+  ], {y:{min:50,max:70,title:{display:true,text:'kg'}}});
+
+  // Calorie chart
+  renderChart('calorieChart', 'bar', dates, [
+    {label:'摄入(kcal)', data:cals, backgroundColor:'rgba(78,205,196,0.7)', borderRadius:4},
+    {label:'目标热量', data:Array(dates.length).fill(target), borderColor:'#ff6b6b', borderDash:[5,5], type:'line', pointRadius:0, tension:0, borderWidth:2}
+  ], {y:{title:{display:true,text:'kcal'}}});
+
+  // Deficit chart
+  const deficits = sorted.map(d => target - (d.total_calories||0));
+  const cumDeficit = [];
+  let cum = 0;
+  deficits.forEach(d => { cum += d; cumDeficit.push(Math.round(cum)); });
+  const defColors = cumDeficit.map(v => v >= 0 ? 'rgba(78,205,196,0.7)' : 'rgba(255,107,107,0.7)');
+  renderChart('deficitChart', 'bar', dates, [
+    {label:'累计缺口(kcal)', data:cumDeficit, backgroundColor:defColors, borderRadius:4}
+  ], {y:{title:{display:true,text:'kcal'}}});
+}
+
+function renderChart(canvasId, type, labels, datasets, scales) {
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  if(chartInstances[canvasId]) chartInstances[canvasId].destroy();
+  const ctx = canvas.getContext('2d');
+  chartInstances[canvasId] = new Chart(ctx, {
+    type, data:{labels,datasets},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: {position:'top', labels:{boxWidth:12,font:{size:10}}} },
+      scales: scales || {}
+    }
+  });
+}
+
+// ===== Share Mode =====
+function toggleShareMode() {
+  const trendCard = document.getElementById('trendCard');
+  const shareBtn = document.getElementById('shareBtn');
+  const banner = document.getElementById('shareBanner');
+  const screenshotBtn = document.getElementById('screenshotBtn');
+  const isActive = shareBtn.classList.toggle('active');
+
+  if(isActive) {
+    trendCard.classList.add('hidden');
+    banner.style.display = 'block';
+    screenshotBtn.classList.remove('hidden');
+    shareBtn.innerHTML = '<i class="fas fa-times"></i> 退出分享';
+    document.querySelector('.header-actions .btn-save').classList.add('hidden');
+  } else {
+    trendCard.classList.remove('hidden');
+    banner.style.display = 'none';
+    screenshotBtn.classList.add('hidden');
+    shareBtn.innerHTML = '<i class="fas fa-share-alt"></i> 分享';
+    document.querySelector('.header-actions .btn-save').classList.remove('hidden');
+  }
+}
+
+// ===== Screenshot =====
+async function generateScreenshot() {
+  const btn = document.getElementById('screenshotBtn');
+  btn.textContent = '⏳ 生成中...';
+  btn.disabled = true;
+  try {
+    const el = document.getElementById('shareContent');
+    const canvas = await html2canvas(el, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#f7f8fa',
+      width: Math.min(el.scrollWidth, 540),
+      windowWidth: Math.min(el.scrollWidth, 540)
+    });
+    const link = document.createElement('a');
+    link.download = `fitness-${currentDate}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    btn.textContent = '✅ 已下载';
+    setTimeout(() => { btn.textContent = '<i class="fas fa-camera"></i> 生成截图'; btn.disabled = false; }, 2000);
+  } catch(e) {
+    alert('截图生成失败: '+e.message);
+    btn.textContent = '❌ 失败，重试';
+    btn.disabled = false;
+  }
+}
+
+// ===== Save & Load =====
+function saveToLocal() {
+  localStorage.setItem('fit-tracker-meals', JSON.stringify(meals));
+  // Recalc day totals for all days
+  meals.forEach(d => calcDayTotals(d));
+}
+
+function saveData() {
+  // Save profile
+  const profileBlob = new Blob([JSON.stringify(profile,null,2)], {type:'application/json'});
+  const a1 = document.createElement('a');
+  a1.download = 'profile.json';
+  a1.href = URL.createObjectURL(profileBlob);
+  a1.click();
+
+  // Save meals
+  meals.forEach(d => calcDayTotals(d));
+  const mealsBlob = new Blob([JSON.stringify(meals,null,2)], {type:'application/json'});
+  const a2 = document.createElement('a');
+  a2.download = 'meals.json';
+  a2.href = URL.createObjectURL(mealsBlob);
+  a2.click();
+
+  setTimeout(() => { URL.revokeObjectURL(a1.href); URL.revokeObjectURL(a2.href); }, 1000);
+}
+
+// ===== Init =====
+loadProfile();
+loadMeals();
+
+// Re-render trends when window resizes
+window.addEventListener('resize', () => { renderTrends(); });
+
+// Update weight on blur
+document.getElementById('weightInput').addEventListener('blur', function() {
+  const day = getOrCreateDay(currentDate);
+  day.weight_kg = parseFloat(this.value) || null;
+  saveToLocal();
+  renderTrends();
+});
+</script>
+</body>
+</html>

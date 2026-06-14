@@ -6,8 +6,8 @@
   "target_weight_kg": 55,
   "activity_level": "sedentary",
   "daily_exercise": "15min HIIT",
-  "bmr": null,
-  "tdee": null,
-  "target_calories": null,
+  "bmr": 1585,
+  "tdee": 1902,
+  "target_calories": 1402,
   "last_updated": "2026-06-15"
 }
